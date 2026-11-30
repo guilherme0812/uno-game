@@ -32,7 +32,7 @@ public class Terminal {
             System.out.println("  [" + (i + 1) + "] " + this.formatCard(hand.get(i)));
         }
 
-        System.out.println(" [0] draw a card");
+        System.out.println("  *[0] draw a card");
     }
 
     public void notifyWinner(Player player) {
@@ -46,12 +46,11 @@ public class Terminal {
             String input = sc.nextLine().trim();
             try {
                 int value = Integer.parseInt(input);
-                if (value > min && value < max) return value;
+                if (value >= min && value <= max) return value;
             } catch (NumberFormatException e) {
             }
 
             System.out.println("The input vakue shuld be a valid value");
-            return 1;
         }
 
     }
@@ -125,6 +124,10 @@ public class Terminal {
     }
 
     public String colorText(Color color, String message) {
+        if (color == null) {
+            return message;
+        }
+
         String code;
 
         switch (color) {
