@@ -5,6 +5,7 @@ import app.model.Color;
 import app.model.Player;
 import app.model.Type;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 
@@ -73,8 +74,9 @@ public class Terminal {
     // readColor
     public Color readColor() {
         System.out.println("Choose a color");
-        System.out.println("  [1] Red  [2] Blue  [3] Green  [4] Yellow");
+        System.out.println("  [1] Red  [2] Blue  [3] Yellow  [4] Green");
         int op = this.readInt("Color: ", 1, 4);
+
         return Color.values()[op - 1];
     }
 

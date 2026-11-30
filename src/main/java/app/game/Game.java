@@ -71,7 +71,7 @@ public class Game {
         Card lastCardInPile = this.discardPile.getLast();
         int initialCardOnHandsQtd = player.getCardsInHand().size();
 
-        this.terminal.waitEnter("\n Turno of " + player.getName() + ". Press Enter when you want to start");
+        this.terminal.waitEnter("\n Turn of " + player.getName() + ". Press Enter when you want to start");
         this.terminal.showTable(discardPile.getLast(), actualColor);
         this.terminal.showHandPlayer(player);
 
@@ -149,7 +149,7 @@ public class Game {
                 this.advance(2);
                 break;
             case REVERSE:
-                this.direction += -1;
+                this.direction *= -1;
                 this.advance(this.players.size() == 2 ? 2 : 1);
                 break;
             case DRAW_TWO:
@@ -185,10 +185,6 @@ public class Game {
     }
 
     private void advance(int steps) {
-        IO.println("Called advance: " + Math.floorMod(this.actual + this.direction * steps, players.size()));
         this.actual = Math.floorMod(this.actual + this.direction * steps, players.size());
-
     }
-
-
 }
