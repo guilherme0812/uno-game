@@ -5,6 +5,7 @@ import app.ui.Terminal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class Game {
     Deck deck = new Deck();
@@ -35,9 +36,9 @@ public class Game {
     }
 
     public void settingPlayers() {
-        int qtd = 2;
+        int qtd = this.terminal.readInt("How much players? ", 2, 6);
         for (int i = 0; i < qtd; i++) {
-            Player player = new Player("Player " + i);
+            Player player = new Player(this.terminal.readName(i));
             this.players.add(player);
         }
     }
@@ -70,67 +71,124 @@ public class Game {
         Card lastCardInPile = this.discardPile.getLast();
         int initialCardOnHandsQtd = player.getCardsInHand().size();
 
-        IO.println("Deck size: " + deck.getSize() + " " + "discard pile size " + discardPile.size());
-        IO.println("last card in : " + lastCardInPile.getColor() + " " + (lastCardInPile.getNumber() != null ? lastCardInPile.getNumber() : "") + " . Actual color: " + actualColor);
+        this.terminal.waitEnter("\n Turno of " + player.getName() + ". Press Enter when you want to start");
+        this.terminal.showTable(discardPile.getLast(), actualColor);
+        this.terminal.showHandPlayer(player);
 
-        IO.println("--------------- " + player.getName() + " --------------- ");
+        Card choosedCard = this.chooseCard(player);
 
-        for (Card card : player.getCardsInHand()) {
-            Integer cardNumber = card.getNumber();
-            Color cardColor = card.getColor();
-            String cardLabel = (cardNumber != null ? cardNumber.toString() : card.getType()) + " " + (cardColor != null ? cardColor : "");
-
-            IO.println(this.terminal.colorText(cardColor, "++ CARD " + cardLabel));
-        }
-
-        for (Card card : player.getCardsInHand()) {
-            Integer cardNumber = card.getNumber();
-            Color cardColor = card.getColor();
-            String cardLabel = (cardNumber != null ? cardNumber.toString() : card.getType()) + " " + (cardColor != null ? cardColor : "");
-
-            if (cardColor != null && (cardColor == this.actualColor)) {
-                IO.println("played a card : " + cardLabel);
-
-                this.discardPile.add(card);
-                player.removeCard(card);
-                this.actualColor = cardColor;
-                break;
-            } else if (cardNumber != null && (cardNumber == lastCardInPile.getNumber())) {
-                IO.println("played a card : " + cardLabel);
-
-                this.discardPile.add(card);
-                player.removeCard(card);
-                this.actualColor = card.getColor();
-                break;
-            } else if (card.getType() == Type.WILD || card.getType() == Type.WILD_DRAW_FOUR) {
-                IO.println("played a card : " + cardLabel);
-                this.discardPile.add(card);
-                player.removeCard(card);
-
-                break;
-            }
-
-
-        }
-
-        if (initialCardOnHandsQtd == player.getCardsInHand().size()) {
-            IO.println("PLayer should draw a new card");
-            player.addCard(deck.draw());
-        }
-
-        IO.println("------------------------------ ");
-
-        IO.println("TESTE Deck size: " + deck.getSize() + " " + "discard pile size " + discardPile.size());
-
-        if (player.withoutCards()) {
-            IO.println("End game, " + player.getName() + " is winner!");
-            return true;
-        } else {
-            this.actual = this.actual == 0 ? 1 : 0;
+        if (choosedCard == null) {
+            // Dont't played in this turn
+            advance(1);
             return false;
         }
 
+        player.removeCard(choosedCard);
+        discardPile.add(choosedCard);
+        this.terminal.message(player.getName() + " played: " + this.terminal.formatCard(choosedCard));
+
+        this.updateColor(choosedCard);
+
+        if (player.getCardsInHand().isEmpty()) {
+            this.terminal.notifyWinner(player);
+            return true;
+        }
+        if (player.getCardsInHand().size() == 1) {
+            this.terminal.message(player.getName() + " shouted UNO");
+        }
+
+        this.applyEffect(choosedCard);
+        return false;
+    }
+
+    private Card chooseCard(Player player) {
+        while (true) {
+            int op = this.terminal.readToChooseCard(player.getCardsInHand().size());
+
+            if (op == 0) {
+                Optional<Card> choosedCard = this.drawCard();
+                if (!choosedCard.isEmpty()) {
+                    player.addCard(choosedCard.get());
+                    return null;
+                } else {
+                    IO.println("END ");
+                }
+            }
+            Card card = player.getCardsInHand().get(op - 1);
+
+            if (Roles.canPlay(card, discardPile.getLast(), actualColor)) {
+                return card;
+            }
+
+            this.terminal.message("This card can not be played. Try with other");
+        }
+    }
+
+    private Optional<Card> drawCard() {
+        if (this.deck.getSize() == 0) {
+            return Optional.empty();
+        }
+
+        this.terminal.message("drawed a card");
+        return Optional.of(this.deck.draw());
+    }
+
+    // effects methods
+    private void updateColor(Card card) {
+        if (card.getType() == Type.WILD || card.getType() == Type.WILD_DRAW_FOUR) {
+            this.actualColor = this.terminal.readColor();
+            this.terminal.message("New color: " + this.actualColor);
+        } else {
+            this.actualColor = card.getColor();
+        }
+    }
+
+    private void applyEffect(Card card) {
+        switch (card.getType()) {
+            case SKIP:
+                this.advance(2);
+                break;
+            case REVERSE:
+                this.direction += -1;
+                this.advance(this.players.size() == 2 ? 2 : 1);
+                break;
+            case DRAW_TWO:
+                this.forceDraw(2);
+                break;
+            case WILD_DRAW_FOUR:
+                this.forceDraw(4);
+                break;
+            default:
+                this.advance(1);
+                break;
+        }
+    }
+
+    private void forceDraw(int qtd) {
+        Player victim = this.players.get(this.next());
+
+        for (int i = 0; i > qtd; i++) {
+            Optional<Card> card = this.drawCard();
+
+            if (card.isEmpty()) {
+                break;
+            }
+
+            victim.addCard(card.get());
+        }
+
+        this.advance(2);
+    }
+
+    private int next() {
+        return Math.floorMod(this.actual + this.direction, players.size());
+    }
+
+    private void advance(int steps) {
+        IO.println("Called advance: " + Math.floorMod(this.actual + this.direction * steps, players.size()));
+        this.actual = Math.floorMod(this.actual + this.direction * steps, players.size());
 
     }
+
 
 }
