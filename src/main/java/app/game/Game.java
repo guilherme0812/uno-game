@@ -22,6 +22,13 @@ public class Game {
     }
 
     public void start() {
+        var teste = Color.values();
+        IO.println("teste");
+
+        for (Color color : teste) {
+            IO.println(color.toString());
+        }
+
         this.settingPlayers();
         this.dealCards();
         this.turnOverTheTopCard();

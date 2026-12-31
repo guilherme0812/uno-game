@@ -253,6 +253,12 @@ Colors: **Red, Yellow, Green, Blue**.
 7. The card's effect is applied (Skip, Reverse, Draw Two, Wild Draw Four), and play moves to the next player.
 8. When a player has one card left, the game announces **UNO**. When a player has no cards left, they are declared the winner and the game ends.
 
+### Generate .jar: ###
+
+```powershell
+jar cfe target\app.jar app.Main -C target\classes .
+java -jar target\app.jar
+```
 ---
 
 ## Repository

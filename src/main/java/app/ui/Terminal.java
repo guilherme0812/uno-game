@@ -74,7 +74,7 @@ public class Terminal {
     // readColor
     public Color readColor() {
         System.out.println("Choose a color");
-        System.out.println("  [1] Red  [2] Blue  [3] Yellow  [4] Green");
+        System.out.println("  [1] Red  [2] Yellow  [3] Blue  [4] Green");
         int op = this.readInt("Color: ", 1, 4);
 
         return Color.values()[op - 1];
